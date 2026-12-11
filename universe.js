@@ -1,0 +1,56 @@
+'use strict';
+// Elenco delle azioni analizzate. "m" = pezzi del nome come appare nei documenti 13F dei fondi (maiuscolo).
+const STOCKS = [
+  { t: 'AAPL', n: 'Apple', m: ['APPLE INC'] },
+  { t: 'MSFT', n: 'Microsoft', m: ['MICROSOFT CORP'] },
+  { t: 'NVDA', n: 'NVIDIA', m: ['NVIDIA CORP'] },
+  { t: 'AMZN', n: 'Amazon', m: ['AMAZON COM'] },
+  { t: 'GOOGL', n: 'Alphabet (Google)', m: ['ALPHABET INC'] },
+  { t: 'META', n: 'Meta Platforms', m: ['META PLATFORMS'] },
+  { t: 'TSLA', n: 'Tesla', m: ['TESLA INC'] },
+  { t: 'AVGO', n: 'Broadcom', m: ['BROADCOM'] },
+  { t: 'JPM', n: 'JPMorgan Chase', m: ['JPMORGAN CHASE'] },
+  { t: 'V', n: 'Visa', m: ['VISA INC'] },
+  { t: 'MA', n: 'Mastercard', m: ['MASTERCARD'] },
+  { t: 'UNH', n: 'UnitedHealth', m: ['UNITEDHEALTH'] },
+  { t: 'XOM', n: 'Exxon Mobil', m: ['EXXON MOBIL'] },
+  { t: 'CVX', n: 'Chevron', m: ['CHEVRON CORP'] },
+  { t: 'LLY', n: 'Eli Lilly', m: ['ELI LILLY'] },
+  { t: 'JNJ', n: 'Johnson & Johnson', m: ['JOHNSON & JOHNSON'] },
+  { t: 'WMT', n: 'Walmart', m: ['WALMART'] },
+  { t: 'COST', n: 'Costco', m: ['COSTCO'] },
+  { t: 'HD', n: 'Home Depot', m: ['HOME DEPOT'] },
+  { t: 'PG', n: 'Procter & Gamble', m: ['PROCTER'] },
+  { t: 'KO', n: 'Coca-Cola', m: ['COCA COLA'] },
+  { t: 'PEP', n: 'PepsiCo', m: ['PEPSICO'] },
+  { t: 'BAC', n: 'Bank of America', m: ['BANK OF AMERICA', 'BANK AMER'] },
+  { t: 'NFLX', n: 'Netflix', m: ['NETFLIX'] },
+  { t: 'AMD', n: 'AMD', m: ['ADVANCED MICRO DEVICES'] },
+  { t: 'ORCL', n: 'Oracle', m: ['ORACLE CORP'] },
+  { t: 'CRM', n: 'Salesforce', m: ['SALESFORCE'] },
+  { t: 'ADBE', n: 'Adobe', m: ['ADOBE'] },
+  { t: 'DIS', n: 'Walt Disney', m: ['DISNEY'] },
+  { t: 'PFE', n: 'Pfizer', m: ['PFIZER'] },
+  { t: 'MRK', n: 'Merck', m: ['MERCK'] },
+  { t: 'ABBV', n: 'AbbVie', m: ['ABBVIE'] },
+  { t: 'CAT', n: 'Caterpillar', m: ['CATERPILLAR'] },
+  { t: 'BA', n: 'Boeing', m: ['BOEING'] },
+  { t: 'AXP', n: 'American Express', m: ['AMERICAN EXPRESS'] },
+  { t: 'OXY', n: 'Occidental Petroleum', m: ['OCCIDENTAL PETE'] },
+];
+
+// Fondi seguiti (codice CIK della SEC). Se un codice non risponde, il fondo viene saltato.
+const FUNDS = [
+  { name: 'Berkshire Hathaway (Buffett)', cik: 1067983 },
+  { name: 'Pershing Square (Ackman)', cik: 1336528 },
+  { name: 'Baupost Group', cik: 1061768 },
+  { name: 'Third Point', cik: 1040273 },
+  { name: 'Greenlight Capital', cik: 1079114 },
+  { name: 'Soros Fund Management', cik: 1029160 },
+  { name: 'Appaloosa', cik: 1656456 },
+  { name: 'Coatue', cik: 1135730 },
+  { name: 'Tiger Global', cik: 1167483 },
+  { name: 'Duquesne Family Office', cik: 1536411 },
+];
+
+module.exports = { STOCKS, FUNDS };

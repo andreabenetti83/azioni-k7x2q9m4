@@ -1,0 +1,15 @@
+{
+  "name": "Azioni",
+  "short_name": "Azioni",
+  "description": "Suggerimenti di azioni in modalità simulata, con confronto tra previsione e risultato reale.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F6F7F4",
+  "theme_color": "#F6F7F4",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,6 @@
+APP AZIONI - file da caricare su GitHub (tutti insieme, nella stessa cartella principale)
+
+Il file daily.yml.txt e' solo una copia del testo da incollare nel passo "Create new file"
+con nome .github/workflows/daily.yml (non va caricato con gli altri).
+
+Modalita' simulata: nessun soldo vero. Non e' consulenza finanziaria.

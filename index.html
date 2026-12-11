@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Azioni</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F7F4">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#F6F7F4;color:#14201B;-webkit-tap-highlight-color:transparent}
+#root{display:flex;flex-direction:column;height:100dvh;max-width:520px;margin:0 auto}
+#app{flex:1;overflow-y:auto;padding:28px 20px 24px;display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font-size:34px;line-height:40px;font-weight:700;letter-spacing:-.5px}
+.muted{color:#56625B}
+.small{font-size:13px;line-height:18px}
+.chip{align-self:flex-start;background:#FFF1D6;color:#6B4600;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px}
+.card{display:flex;flex-direction:column;gap:14px;text-decoration:none;color:inherit;background:#fff;border:1px solid #E1E6E0;border-radius:20px;padding:20px}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.tick{font-size:22px;font-weight:700;line-height:28px}
+.pill{font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;white-space:nowrap}
+.pill.high{background:#E3F1EA;color:#14573F}
+.pill.medium{background:#E3F1EA;color:#14573F}
+.pill.low{background:#EDEFEA;color:#3F4A44}
+.big{font-size:44px;line-height:48px;font-weight:700;letter-spacing:-1px}
+.up{color:#17674A}.down{color:#B3402B}
+hr{border:0;height:1px;background:#E8ECE7;margin:0;width:100%}
+.lines{display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:20px}
+nav{display:flex;border-top:1px solid #E1E6E0;background:#fff;min-height:76px;padding-bottom:env(safe-area-inset-bottom)}
+nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none;color:#56625B;font-size:13px;font-weight:600;min-height:56px}
+nav a.on{color:#17674A}
+nav.hide{display:none}
+.back{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;min-height:44px;text-decoration:none;color:#17674A;font-size:15px;font-weight:600}
+.box{background:#fff;border:1px solid #E1E6E0;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.box b{font-size:15px}.box span{font-size:14px;line-height:20px;color:#3F4A44}
+.hero{background:#17674A;color:#fff;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:4px}
+.hrow{background:#fff;border:1px solid #E1E6E0;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
+.spin{width:28px;height:28px;border:3px solid #E1E6E0;border-top-color:#17674A;border-radius:50%;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.center{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:40px 8px}
+.err{background:#FBE9E5;color:#7A2616;border-radius:16px;padding:16px;font-size:14px;line-height:20px}
+</style>
+</head>
+<body>
+<div id="root">
+  <main id="app"></main>
+  <nav id="nav">
+    <a href="#/" id="t-oggi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l8-8 8 8"/><path d="M6 10v10h12V10"/></svg>Oggi</a>
+    <a href="#/storico" id="t-storico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>Storico</a>
+  </nav>
+</div>
+<script>
+const app = document.getElementById('app');
+const nav = document.getElementById('nav');
+let token = 0;
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pct = (x, d = 1) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d }) + '%';
+const dshort = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+const dlong = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+const CONF = { high: 'Fiducia alta', medium: 'Fiducia media', low: 'Fiducia bassa' };
+const cls = (x) => (x < 0 ? 'down' : 'up');
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+let DB = null;
+const b64 = (x) => Uint8Array.from(atob(x), (c) => c.charCodeAt(0));
+
+// Apre il file cifrato con la password (stesse regole di src/crypto.js).
+async function openBox(box, pw) {
+  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(box.salt), iterations: box.iter, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(box.iv) }, key, b64(box.data));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+
+async function loadData(pw) {
+  const r = await fetch('data.enc.json?t=' + Date.now(), { cache: 'no-store' });
+  if (r.status === 404) { DB = { empty: true }; return; }
+  if (!r.ok) throw new Error('rete');
+  DB = await openBox(await r.json(), pw);
+}
+
+async function api(p) {
+  if (p === '/api/today') {
+    if (DB.empty) return { state: 'empty', picks: [], status: null };
+    return { date: DB.date, state: 'ready', error: DB.error || null, picks: DB.picks, status: DB.status };
+  }
+  if (DB.empty) return { stats: { total: 0, correct: 0, pct: null }, items: [] };
+  return DB.history;
+}
+
+function setNav(tab) {
+  nav.classList.toggle('hide', !tab);
+  document.getElementById('t-oggi').className = tab === 'oggi' ? 'on' : '';
+  document.getElementById('t-storico').className = tab === 'storico' ? 'on' : '';
+}
+
+function cardHTML(p) {
+  return `<a class="card" href="#/p/${esc(p.id)}">
+    <div class="row"><div><div class="tick">${esc(p.ticker)}</div><div class="muted" style="font-size:14px">${esc(p.name)}</div></div>
+    <div class="pill ${p.confidence}">${CONF[p.confidence]}</div></div>
+    <div><div class="big ${cls(p.predictedPct)}">${pct(p.predictedPct)}</div>
+    <div class="muted" style="font-size:14px">previsione a 2 settimane · fino al ${dshort(p.targetDate)}</div></div>
+    <hr><div class="lines"><div><b>Notizie:</b> ${esc(p.reasons.news)}</div><div><b>Grandi fondi:</b> ${esc(p.reasons.funds)}</div></div></a>`;
+}
+
+async function viewToday(t) {
+  setNav('oggi');
+  const d = await api('/api/today');
+  if (t !== token) return;
+  const chip = '<div class="chip">Modalità simulata · nessun soldo vero</div>';
+  if (d.state === 'empty') {
+    app.innerHTML = `<div class="muted" style="font-size:14px">&nbsp;</div><h1>Oggi</h1>${chip}
+      <div class="box"><b>Primo aggiornamento in arrivo</b><span>L'app fa l'analisi da sola ogni sera dopo la chiusura della borsa USA (lunedì–venerdì). Tra poco troverai qui i primi suggerimenti.</span></div>`;
+    return;
+  }
+  let html = `<div class="muted" style="font-size:14px">Aggiornato ${esc(dlong(d.date))}</div><h1>Oggi</h1>${chip}`;
+  if (d.error) html += `<div class="err">L'ultimo aggiornamento non è riuscito (${esc(d.error)}). Riprovo alla prossima analisi.</div>`;
+  if (!d.picks.length && !d.error) {
+    html += `<div class="box"><b>Nessun suggerimento convincente</b><span>I segnali non sono abbastanza chiari. Meglio non forzare: ripasso alla prossima analisi.</span></div>`;
+  } else html += d.picks.map(cardHTML).join('');
+  if (d.status) {
+    const s = d.status;
+    const parts = [
+      `prezzi ${s.prices}/${s.total}`,
+      s.news ? `notizie ${s.news}/${s.total}` : 'notizie non disponibili',
+      s.funds ? 'fondi sì' : 'fondi non disponibili',
+    ];
+    html += `<div class="muted small">Dati usati: ${parts.join(' · ')}.</div>`;
+  }
+  html += `<div class="muted small">Stima statistica, non una certezza e non una consulenza finanziaria.</div>`;
+  html += `<a href="#/esci" class="muted small" style="text-decoration:underline;min-height:44px;display:flex;align-items:center">Esci da questo telefono</a>`;
+  app.innerHTML = html;
+}
+
+function chartSVG(p) {
+  const s = p.series, W = 326, H = 120, padX = 6, projW = 70;
+  const last = s[s.length - 1], proj = last * (1 + p.predictedPct / 100);
+  const lo = Math.min(...s, proj), hi = Math.max(...s, proj), span = hi - lo || 1;
+  const x = (i) => padX + (i / (s.length - 1)) * (W - 2 * padX - projW);
+  const y = (v) => 100 - ((v - lo) / span) * 80 - 6;
+  const pts = s.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const x0 = x(s.length - 1), x1 = W - padX;
+  return `<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Andamento del prezzo e previsione tratteggiata" style="display:block">
+    <line x1="0" y1="106" x2="${W}" y2="106" stroke="#E1E6E0"/>
+    <polyline points="${pts}" fill="none" stroke="#14201B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="${x0}" y1="${y(last)}" x2="${x1}" y2="${y(proj)}" stroke="${p.predictedPct < 0 ? '#B3402B' : '#17674A'}" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round"/>
+    <circle cx="${x0}" cy="${y(last)}" r="5" fill="#14201B"/><circle cx="${x1}" cy="${y(proj)}" r="5" fill="${p.predictedPct < 0 ? '#B3402B' : '#17674A'}"/></svg>`;
+}
+
+async function viewDetail(t, id) {
+  setNav(null);
+  let h;
+  try { h = await api('/api/history'); } catch (e) { app.innerHTML = '<div class="err">Non riesco a leggere i dati.</div>'; return; }
+  if (t !== token) return;
+  const p = h.items.find((x) => x.id === id);
+  const back = `<a href="#/" class="back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Indietro</a>`;
+  if (!p) { app.innerHTML = back + '<div class="err">Previsione non trovata.</div>'; return; }
+  let result = '';
+  if (p.status === 'closed') {
+    result = `<div class="hero" style="background:${p.correct ? '#17674A' : '#B3402B'}"><div style="font-size:15px">Risultato reale al ${dshort(p.exitDate)}</div>
+      <div class="big">${pct(p.actualPct)}</div><div style="font-size:15px">Previsto ${pct(p.predictedPct)} · ${p.correct ? 'direzione azzeccata' : 'direzione sbagliata'}</div></div>`;
+  } else {
+    result = `<div class="box"><b>Seguita in simulazione</b><span>Il ${dshort(p.targetDate)} l'app ti mostrerà il risultato vero. Prezzo di partenza: ${p.entryPrice.toLocaleString('it-IT', { maximumFractionDigits: 2 })} $ (${dshort(p.entryDate)}).</span></div>`;
+  }
+  app.innerHTML = `${back}
+    <div><h1>${esc(p.ticker)}</h1><div class="muted" style="font-size:15px">${esc(p.name)}</div></div>
+    <div><div class="big ${cls(p.predictedPct)}" style="font-size:48px;line-height:56px">${pct(p.predictedPct)}</div>
+    <div class="muted" style="font-size:14px">previsione a 2 settimane · fino al ${dshort(p.targetDate)} · ${CONF[p.confidence].toLowerCase()}</div></div>
+    <div class="card" style="padding:16px 16px 12px;gap:6px">${chartSVG(p)}
+      <div class="muted small" style="display:flex;justify-content:space-between"><span>Ultimi 30 giorni</span><span>${dshort(p.entryDate)}</span><span>${dshort(p.targetDate)}</span></div></div>
+    ${result}
+    <div style="font-size:16px;font-weight:700">Perché questo suggerimento</div>
+    <div class="box"><b>Notizie</b><span>${esc(p.reasons.news)}</span></div>
+    <div class="box"><b>Grandi investitori</b><span>${esc(p.reasons.funds)}</span></div>
+    <div class="box"><b>Prezzo e volumi</b><span>${esc(p.reasons.price)}</span></div>`;
+  app.scrollTop = 0;
+}
+
+const OK = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#17674A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Azzeccata"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>';
+const KO = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#B3402B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Sbagliata"><circle cx="12" cy="12" r="10"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg>';
+const WAIT = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#56625B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="In corso"><circle cx="12" cy="12" r="10"/><path d="M12 7v5l3 2"/></svg>';
+
+async function viewHistory(t) {
+  setNav('storico');
+  let h;
+  try { h = await api('/api/history'); } catch (e) { app.innerHTML = '<h1>Storico</h1><div class="err">Non riesco a leggere i dati.</div>'; return; }
+  if (t !== token) return;
+  const s = h.stats;
+  let html = '<h1>Storico</h1>';
+  if (s.total) {
+    html += `<div class="hero"><div class="big" style="font-size:48px;line-height:52px">${s.pct}%</div>
+      <div style="font-size:15px;line-height:22px">${s.correct} ${s.total === 1 ? 'previsione' : 'previsioni'} su ${s.total} ${s.correct === 1 ? 'azzeccata' : 'azzeccate'}</div>
+      <div style="font-size:13px;line-height:18px;color:#D6EBDF">Azzeccata = la direzione prevista era giusta</div></div>`;
+  } else {
+    html += `<div class="box"><b>Nessun risultato ancora</b><span>La prima previsione si chiude 2 settimane dopo il suo suggerimento. Poi qui vedrai quante ne azzecca.</span></div>`;
+  }
+  html += '<div style="display:flex;flex-direction:column;gap:10px">';
+  for (const p of h.items) {
+    const icon = p.status === 'closed' ? (p.correct ? OK : KO) : WAIT;
+    const right = p.status === 'closed'
+      ? `<div class="muted small">previsto ${pct(p.predictedPct)}</div><div style="font-size:15px;font-weight:700" class="${p.correct ? 'up' : 'down'}">reale ${pct(p.actualPct)}</div>`
+      : `<div class="muted small">previsto ${pct(p.predictedPct)}</div><div class="muted" style="font-size:15px;font-weight:700">in corso</div>`;
+    html += `<a class="hrow" href="#/p/${esc(p.id)}">${icon}<div style="flex:1"><div style="font-size:16px;font-weight:700">${esc(p.ticker)}</div><div class="muted small">${dshort(p.madeOn)}–${dshort(p.targetDate)}</div></div><div style="text-align:right">${right}</div></a>`;
+  }
+  html += '</div>';
+  app.innerHTML = html;
+}
+
+function viewGate(t, msg) {
+  setNav(null);
+  app.innerHTML = `<div style="height:48px"></div><h1>Azioni</h1>
+    <div class="muted" style="font-size:15px;line-height:22px">Scrivi la password per aprire i suggerimenti.</div>
+    <form id="gf" style="display:flex;flex-direction:column;gap:12px">
+      <label for="pw" class="small muted">Password</label>
+      <input id="pw" type="password" autocomplete="current-password" style="height:52px;border:1px solid #9AA59E;border-radius:14px;padding:0 16px;font-size:17px;background:#fff;color:#14201B">
+      <button type="submit" id="gb" style="height:52px;border:0;border-radius:16px;background:#17674A;color:#fff;font-family:inherit;font-size:16px;font-weight:600">Entra</button>
+      <div id="gm" class="err" style="display:${msg ? 'block' : 'none'}">${esc(msg || '')}</div>
+    </form>`;
+  document.getElementById('gf').onsubmit = async (e) => {
+    e.preventDefault();
+    const pw = document.getElementById('pw').value;
+    if (!pw) return;
+    const btn = document.getElementById('gb'), gm = document.getElementById('gm');
+    btn.disabled = true; btn.textContent = 'Controllo…'; gm.style.display = 'none';
+    try {
+      await loadData(pw);
+      if (!DB.empty) { try { localStorage.setItem('azioni-pw', pw); } catch (x) { /* ok */ } }
+      render();
+    } catch (err) {
+      btn.disabled = false; btn.textContent = 'Entra';
+      gm.textContent = err && err.name === 'OperationError' ? 'Password sbagliata. Riprova.' : 'Non riesco a collegarmi. Riprova tra poco.';
+      gm.style.display = 'block';
+    }
+  };
+}
+
+function render() {
+  const t = ++token;
+  if (!DB) { viewGate(t); return; }
+  const h = location.hash || '#/';
+  if (h === '#/esci') {
+    try { localStorage.removeItem('azioni-pw'); } catch (x) { /* ok */ }
+    DB = null; location.hash = '#/'; return;
+  }
+  if (h.startsWith('#/p/')) viewDetail(t, decodeURIComponent(h.slice(4)));
+  else if (h === '#/storico') viewHistory(t);
+  else viewToday(t);
+}
+
+async function boot() {
+  let pw = null;
+  try { pw = localStorage.getItem('azioni-pw'); } catch (x) { /* ok */ }
+  if (pw) {
+    try { await loadData(pw); render(); return; }
+    catch (err) { viewGate(++token, err && err.name === 'OperationError' ? 'La password è cambiata: scrivila di nuovo.' : 'Non riesco a collegarmi. Riprova tra poco.'); return; }
+  }
+  viewGate(++token);
+}
+
+window.addEventListener('hashchange', () => { app.scrollTop = 0; render(); });
+boot();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
